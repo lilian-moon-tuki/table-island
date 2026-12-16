@@ -4343,6 +4343,8 @@ async function gPlay(){const st=$('.gst',ST),w=$('.gworld',ST),bk=$('.gbk',ST),c
   await fly;st.style.visibility='hidden';await wait(420);
   /* 6. the cover opens; the camera moves onto the gutter */
   sfx('tap');cv.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-8deg)',offset:.12},{transform:'rotateY(-100deg)',offset:.55},{transform:'rotateY(-180deg)'}],{duration:1400,easing:'cubic-bezier(.4,0,.35,1)',fill:'forwards'});
+  /* iPad Safari lets the moving bits of the cover front (sun, clouds, sea, boat) show through once the cover is turned: hide the front as soon as it passes 90° */
+  {const gf=$('.gcf',ST),wt=()=>{if(!cv.isConnected)return;const tr=getComputedStyle(cv).transform,m=tr&&tr!=='none'?new DOMMatrix(tr):null;if(m&&m.m11<0){gf.style.visibility='hidden';gf.getAnimations({subtree:true}).forEach(x=>x.cancel());return}requestAnimationFrame(wt)};if(gf)requestAnimationFrame(wt)}
   /* things lying where the left page will land get nudged out of the way */
   $$('.ggear',ST).forEach((g,i)=>{g._gl=(g._gl||0)+1;const x=+g.dataset.x,y=+g.dataset.y,wd=+g.dataset.w,r=+g.dataset.r;if(x+wd<20||x>540||y>780)return;const dx=-(x+wd+30)-40*(i%3),dy=(i%2?1:-1)*18;
    g.animate([{transform:`rotate(${r}deg)`},{transform:`translate(${dx}px,${dy}px) rotate(${r+(i%2?40:-40)}deg)`}],{duration:620,delay:380+(540-x)*.9,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'})});
