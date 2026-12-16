@@ -4647,25 +4647,25 @@ ${ADM9} .mascot{transform:none}
    const W=1024,H=768,l=parseFloat(el.style.left),t_=parseFloat(el.style.top),ww=parseFloat(el.style.width),hh=parseFloat(el.style.height),cx=l+ww/2,cy=t_+hh/2;
    const sc=w.closest('.sc');sc&&sc.classList.add('pushing3');
    const s=Math.min(6,W*.8/ww,H*.8/hh),tx=W/2-cx*s,ty=H/2-cy*s;
-   z.style.transition='transform 1.5s cubic-bezier(.45,0,.35,1)';z.style.transform=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${s.toFixed(3)})`;
-   sc&&sc.insertAdjacentHTML('beforeend',cloud3('in'));V.cloud3=true;return {al:0,ms:1500}};
+   z.style.transition='transform 1.15s cubic-bezier(.45,0,.35,1)';z.style.transform=`translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${s.toFixed(3)})`;
+   sc&&sc.insertAdjacentHTML('beforeend',cloud3('in'));V.cloud3=true;return {al:0,ms:1150}};
  sail3=async function(el){const w=el.closest('.archwrap');if(!w||w.dataset.sail3||w.classList.contains('push3'))return;w.dataset.sail3=1;
    const id=el.dataset.v;sfx('place');
    try{const a=push3(el);if(!a)return;await ms3(a.ms);
      if(!V.sess||V.screen!=='map')return;V.sess.sailed=true;S.seaSeen=S.seaSeen||{};S.seaSeen[id]=Math.max(S.seaSeen[id]||0,1);save();
      V.ovl3=null;V.land3=1;V.found3=true;V.slow3=true;render(false)}catch(e){console.error(e)}};
  const r0=render;render=function(x){r0(x);if(!V.cloud3)return;const sc=document.querySelector('#scr .sc');if(!sc||sc.querySelector('.archwrap.push3'))return;V.cloud3=false;
-   sc.insertAdjacentHTML('beforeend',cloud3('out'));const c=sc.querySelector(':scope>.cld3.out');setTimeout(()=>c&&c.remove(),2600)};
+   sc.insertAdjacentHTML('beforeend',cloud3('out'));const c=sc.querySelector(':scope>.cld3.out');setTimeout(()=>c&&c.remove(),2000)};
  /* the old four-panel paper unfolding is gone too: the map lives in a book now */
  const sa=scrArch;scrArch=function(m){V.unfold3=false;return sa(m)};
  document.head.insertAdjacentHTML('beforeend',`<style>
  .cld3,#scr .sc>.cld3{position:absolute;inset:0;z-index:45;pointer-events:none;overflow:hidden;opacity:1!important;animation:none!important;transition:none!important}
  .cld3::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#fdfbf5 0,#f8f4ea 65%,#efe8d8 100%)}
  .cld3 i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(254,252,246,.97),rgba(252,249,241,.7) 55%,rgba(250,246,237,0));filter:blur(2px)}
- .cld3.in::before{animation:cin3 1.15s cubic-bezier(.5,0,.6,1) .35s both}@keyframes cin3{from{opacity:0}to{opacity:1}}
- .cld3.in i{animation:cpin3 1.3s cubic-bezier(.3,.1,.4,1) calc(.1s + var(--w)) both}@keyframes cpin3{from{transform:translate(var(--x),var(--y)) scale(.75);opacity:0}to{transform:none;opacity:1}}
- .cld3.out::before{animation:cout3 1.5s cubic-bezier(.4,0,.5,1) .25s both}@keyframes cout3{to{opacity:0}}
- .cld3.out i{animation:cpout3 2.1s cubic-bezier(.35,0,.4,1) var(--w) both}@keyframes cpout3{from{transform:none;opacity:1}to{transform:translate(calc(var(--x)*1.5),calc(var(--y)*1.5)) scale(1.25);opacity:0}}
+ .cld3.in::before{animation:cin3 .85s cubic-bezier(.5,0,.6,1) .25s both}@keyframes cin3{from{opacity:0}to{opacity:1}}
+ .cld3.in i{animation:cpin3 1s cubic-bezier(.3,.1,.4,1) calc(.05s + var(--w)*.8) both}@keyframes cpin3{from{transform:translate(var(--x),var(--y)) scale(.75);opacity:0}to{transform:none;opacity:1}}
+ .cld3.out::before{animation:cout3 1.1s cubic-bezier(.4,0,.5,1) .15s both}@keyframes cout3{to{opacity:0}}
+ .cld3.out i{animation:cpout3 1.6s cubic-bezier(.35,0,.4,1) calc(var(--w)*.8) both}@keyframes cpout3{from{transform:none;opacity:1}to{transform:translate(calc(var(--x)*1.5),calc(var(--y)*1.5)) scale(1.25);opacity:0}}
  </style>`)}
 
 /* ================= r12: the sea chart is a book with 5 pages, 24 islands each (batch AA) =================
@@ -4685,23 +4685,35 @@ ${ADM9} .mascot{transform:none}
  const ldImg=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
  async function loadPage(n){ensure1();if(PG[n])return PG[n];const im=await ldImg(n===1?IMG3.map:IMG3['map_p'+n]);if(!im)return null;
    const cur=grab();ARCH.img.map=im;archAnalyse();PG[n]=grab();KEYS.forEach(k=>ARCH[k]=cur[k]);ARCH.img.map=cur.img;keep(n);return PG[n]}
- function setPage(n){ensure1();const P=PG[n];if(!P)return false;KEYS.forEach(k=>ARCH[k]=P[k]);ARCH.img.map=P.img;ARCH.page=n;ARCH.cache.clear();
-   if(n===1){HARB[0]=237;HARB[1]=949}else{HARB[0]=40;HARB[1]=560}V.zoom3=null;keep(n);return true}
+ function setPage(n,kz){ensure1();const P=PG[n];if(!P)return false;KEYS.forEach(k=>ARCH[k]=P[k]);ARCH.img.map=P.img;ARCH.page=n;ARCH.cache.clear();
+   if(n===1){HARB[0]=237;HARB[1]=949}else{HARB[0]=40;HARB[1]=560}if(!kz)V.zoom3=null;keep(n);return true}
+ ARCH.pg11={setPage,PG};
  archSlot=function(id){if(!ARCH.ready)return -1;const w=where(id);if(!w||w[0]!==ARCH.page)return -1;const a=ANC[w[0]+'-'+w[1]];const k=ARCH.lab[a[1]*ARCH.W+a[0]];return k>=0?k:-1};
- /* a picture of the chart exactly as it is on screen now */
- const snapView=w=>{const z=w.querySelector('.azoom'),cvs=[...w.querySelectorAll('.azoom>canvas.archcv')];if(!z||!cvs.length)return null;
-   const c=document.createElement('canvas');c.width=1024;c.height=768;const g=c.getContext('2d');g.fillStyle='#cfe6e2';g.fillRect(0,0,1024,768);
-   const t=getComputedStyle(z).transform,M=t&&t!=='none'?new DOMMatrix(t):new DOMMatrix();g.setTransform(M.a,M.b,M.c,M.d,M.e,M.f);cvs.forEach(cv=>g.drawImage(cv,0,0,1024,768));
-   return c.toDataURL('image/jpeg',.86)};
+ /* a picture of the chart exactly as it is on screen now (canvas, no encoding → no hitch) */
+ const DPR=Math.min(2,window.devicePixelRatio||1),CRSI=new Image();CRSI.src=CRS3;
+ const snapCv=w=>{const z=w&&w.querySelector('.azoom'),cvs=z?[...z.querySelectorAll('canvas.archcv')]:[];if(!cvs.length)return null;
+   const c=document.createElement('canvas');c.width=1024*DPR;c.height=768*DPR;const g=c.getContext('2d');g.fillStyle='#cfe6e2';g.fillRect(0,0,c.width,c.height);
+   const t=getComputedStyle(z).transform,M=t&&t!=='none'?new DOMMatrix(t):new DOMMatrix();g.setTransform(M.a*DPR,M.b*DPR,M.c*DPR,M.d*DPR,M.e*DPR,M.f*DPR);
+   cvs.forEach(cv=>g.drawImage(cv,0,0,1024,768));if(CRSI.naturalWidth&&w.querySelector('.crs3'))g.drawImage(CRSI,0,0,1024,768);return c};
+ const sl=(src,x,wd)=>{const c=document.createElement('canvas');c.width=wd*DPR;c.height=768*DPR;if(src)c.getContext('2d').drawImage(src,x*DPR,0,wd*DPR,768*DPR,0,0,wd*DPR,768*DPR);return c};
+ /* the turning leaf = 8 strips hinged one inside the other, so the paper can bend while it turns */
+ const NS=8,SW=64;
  let BUSY=false;
- async function flipTo(n){if(BUSY||!ARCH.ready||n===ARCH.page||n<1||n>NP)return;BUSY=true;const dir=n>ARCH.page?'n':'p';
-   try{const w=document.querySelector('#scr .archwrap'),snap=w&&snapView(w);if(!(await loadPage(n))){BUSY=false;return}
-     if(!document.querySelector('#scr .archwrap')){setPage(n);BUSY=false;return}
-     setPage(n);if(S.sound)sfx('tap');render(false);
+ async function flipTo(n,kz=true){if(BUSY||!ARCH.ready||n===ARCH.page||n<1||n>NP)return;BUSY=true;const dir=n>ARCH.page?'n':'p';
+   try{const old=snapCv(document.querySelector('#scr .archwrap'));if(!(await loadPage(n))){BUSY=false;return}
+     if(!document.querySelector('#scr .archwrap')){setPage(n,kz);BUSY=false;return}
+     setPage(n,kz);if(S.sound)sfx('tap');render(false);
      const st=document.querySelector('#scr .wstage.arch');
-     if(snap&&st){const u=`url(${snap})`;st.insertAdjacentHTML('beforeend',`<div class="flp11 ${dir}"><i class="h ${dir==='n'?'l':'r'}" style="background-image:${u}"></i><b class="leaf"><i class="f" style="background-image:${u}"></i><i class="b"></i></b></div>`);
-       const o=st.querySelector('.flp11');setTimeout(()=>o&&o.remove(),1350)}}catch(e){console.error(e)}
-   setTimeout(()=>BUSY=false,1000)}
+     if(old&&st){const o=document.createElement('div');o.className='flp13 '+dir;const hf=sl(old,dir==='n'?0:512,512);hf.className='st13';o.appendChild(hf);
+       o.insertAdjacentHTML('beforeend','<i class="shd13"></i><i class="shl13"></i><div class="lf13"></div>');
+       let par=o.querySelector('.lf13');const sps=[];for(let i=0;i<NS;i++){const d=document.createElement('div');d.className='sp13';d.innerHTML='<b class="fa13"></b><b class="fb13"></b>';par.appendChild(d);sps.push(d);par=d}
+       sps.forEach((d,i)=>d.firstChild.appendChild(sl(old,dir==='n'?512+i*SW:512-(i+1)*SW,SW)));
+       st.appendChild(o);
+       requestAnimationFrame(()=>{const nw=snapCv(document.querySelector('#scr .archwrap'));
+         sps.forEach((d,i)=>d.children[1].appendChild(sl(nw,dir==='n'?512-(i+1)*SW:512+i*SW,SW)));
+         requestAnimationFrame(()=>o.classList.add('go'))});
+       setTimeout(()=>o.remove(),1250)}}catch(e){console.error(e)}
+   setTimeout(()=>BUSY=false,1050)}
  const LBL={ja:['まえの ページ','つぎの ページ'],zh:['上一页','下一页']};
  const pager=()=>{const n=ARCH.page,l=LBL[S.lang]||LBL.ja;let d='';for(let i=1;i<=NP;i++)d+=`<button type="button" class="pd11${i===n?' on':''}" data-pg11="${i}" aria-label="${i}"></button>`;
    return `<div class="pg11"><button type="button" class="pa11" data-pg11="${n-1}" aria-label="${l[0]}"${n<=1?' disabled':''}><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="dots11">${d}</span><button type="button" class="pa11" data-pg11="${n+1}" aria-label="${l[1]}"${n>=NP?' disabled':''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`};
@@ -4710,7 +4722,7 @@ ${ADM9} .mascot{transform:none}
    if(V.zoomFrom3){const p=pageOf(V.zoomFrom3);if(p&&p!==ARCH.page&&PG[p])setPage(p)}
    const fresh=!document.querySelector('#scr .wstage.arch');
    let h=sa(mode);if(mode!=='title')h=h.replace('<div class="wstage arch">','<div class="wstage arch">'+pager());
-   if(mode==='sail'&&fresh&&V.sess){const p=pageOf(V.sess.food);if(p&&p!==ARCH.page)setTimeout(()=>{if(V.screen==='map'&&document.querySelector('#scr .archwrap'))flipTo(p)},1300)}
+   if(mode==='sail'&&fresh&&V.sess){const p=pageOf(V.sess.food);if(p&&p!==ARCH.page)setTimeout(()=>{if(V.screen==='map'&&document.querySelector('#scr .archwrap'))flipTo(p,false)},1300)}
    return h};
  const pa=placeArch;placeArch=function(w){if(w.dataset.mode==='title'&&ARCH.page!==1&&PG[1])setPage(1);return pa(w)};
  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#scr [data-pg11]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();if(b.disabled)return;flipTo(+b.dataset.pg11)},true);
@@ -4722,15 +4734,53 @@ ${ADM9} .mascot{transform:none}
  .pg11 .pa11 svg{width:26px;height:26px}.pg11 .pa11:active{transform:translateY(2px);box-shadow:none}.pg11 .pa11[disabled]{opacity:.3}
  .dots11{display:flex;gap:8px;padding:0 4px}.pd11{width:14px;height:14px;border-radius:50%;border:0;padding:0;background:rgba(140,105,70,.25)}.pd11.on{background:#e0a24a;transform:scale(1.25)}
  .sc.pushing3 .pg11{opacity:0!important;transition:opacity .3s}
- .flp11{position:absolute;inset:0;z-index:20;pointer-events:none;perspective:1900px;animation:fl11o .32s ease 1s forwards}@keyframes fl11o{to{opacity:0}}
- .flp11 .h{position:absolute;top:0;width:512px;height:768px;background-size:1024px 768px}.flp11 .h.l{left:0;background-position:0 0}.flp11 .h.r{left:512px;background-position:-512px 0}
- .flp11 .leaf{position:absolute;top:0;width:512px;height:768px;transform-style:preserve-3d}
- .flp11.n .leaf{left:512px;transform-origin:0 50%;animation:lf11n 1s cubic-bezier(.45,.05,.3,1) both}.flp11.p .leaf{left:0;transform-origin:100% 50%;animation:lf11p 1s cubic-bezier(.45,.05,.3,1) both}
- @keyframes lf11n{to{transform:rotateY(-180deg)}}@keyframes lf11p{to{transform:rotateY(180deg)}}
- .flp11 .leaf i{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-size:1024px 768px}
- .flp11.n .leaf .f{background-position:-512px 0}.flp11.p .leaf .f{background-position:0 0}
- .flp11 .leaf .b{transform:rotateY(180deg);background:linear-gradient(90deg,rgba(120,90,50,.12),rgba(255,255,255,0) 30%),#f6efdc var(--grain,none)}
- .flp11.p .leaf .b{background:linear-gradient(270deg,rgba(120,90,50,.12),rgba(255,255,255,0) 30%),#f6efdc var(--grain,none)}
+ .flp13{position:absolute;inset:0;z-index:20;pointer-events:none;perspective:2400px;perspective-origin:50% 45%}
+ .flp13>canvas.st13{position:absolute;top:0;width:512px!important;height:768px!important;max-width:none!important;transform:none!important;margin:0!important}.flp13.n>canvas.st13{left:0}.flp13.p>canvas.st13{left:512px}
+ .flp13>i{position:absolute;top:0;width:512px;height:768px;opacity:0}
+ .flp13.n .shd13{left:512px;background:linear-gradient(90deg,rgba(60,45,25,.42),rgba(60,45,25,.12) 35%,rgba(60,45,25,0) 75%)}
+ .flp13.p .shd13{left:0;background:linear-gradient(270deg,rgba(60,45,25,.42),rgba(60,45,25,.12) 35%,rgba(60,45,25,0) 75%)}
+ .flp13.n .shl13{left:0;background:linear-gradient(270deg,rgba(60,45,25,.38),rgba(60,45,25,.1) 40%,rgba(60,45,25,0) 85%)}
+ .flp13.p .shl13{left:512px;background:linear-gradient(90deg,rgba(60,45,25,.38),rgba(60,45,25,.1) 40%,rgba(60,45,25,0) 85%)}
+ .flp13.go .shd13{animation:sd13 .95s ease-out both}@keyframes sd13{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
+ .flp13.go .shl13{animation:sl13 .95s ease-in both}@keyframes sl13{0%,45%{opacity:0}88%{opacity:1}100%{opacity:0}}
+ .flp13 .lf13{position:absolute;top:0;left:512px;width:0;height:768px;transform-style:preserve-3d}
+ .sp13{position:absolute;top:0;width:64px;height:768px;transform-style:preserve-3d;will-change:transform}
+ .flp13.n .lf13>.sp13{left:0}.flp13.n .sp13 .sp13{left:100%}.flp13.n .sp13{transform-origin:0 50%}
+ .flp13.p .lf13>.sp13{left:-64px}.flp13.p .sp13 .sp13{left:-100%}.flp13.p .sp13{transform-origin:100% 50%}
+ .sp13>b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+ .sp13>b>canvas{position:absolute!important;left:0!important;top:0!important;width:64px!important;height:768px!important;max-width:none!important;transform:none!important;margin:0!important;display:block}
+ .sp13>.fb13{transform:rotateY(180deg)}
+ .sp13>b::after{content:"";position:absolute;inset:0;background:#3c2d19;opacity:0}
+ .flp13.go.n .lf13>.sp13{animation:tn13 .95s cubic-bezier(.42,.08,.3,1) both}@keyframes tn13{to{transform:rotateY(-180deg)}}
+ .flp13.go.p .lf13>.sp13{animation:tp13 .95s cubic-bezier(.42,.08,.3,1) both}@keyframes tp13{to{transform:rotateY(180deg)}}
+ .flp13.go.n .sp13 .sp13{animation:cn13 .95s ease-in-out both}@keyframes cn13{0%{transform:rotateY(0)}30%{transform:rotateY(-6deg)}62%{transform:rotateY(-3deg)}100%{transform:rotateY(0)}}
+ .flp13.go.p .sp13 .sp13{animation:cp13 .95s ease-in-out both}@keyframes cp13{0%{transform:rotateY(0)}30%{transform:rotateY(6deg)}62%{transform:rotateY(3deg)}100%{transform:rotateY(0)}}
+ .flp13.go .sp13>.fa13::after{animation:fa13 .95s ease-in both}@keyframes fa13{0%{opacity:0}48%{opacity:.22}100%{opacity:.3}}
+ .flp13.go .sp13>.fb13::after{animation:fb13 .95s ease-out both}@keyframes fb13{0%{opacity:.3}52%{opacity:.18}100%{opacity:0}}
+ </style>`)}
+
+/* ================= r13 =================
+   1) "きょうは ここまで" first shows the suit as a peek: つづける goes back to where the child was, おわる ends the day.
+   2) The book on the title opens on the chart WITH its fog (the same picture the chart screen starts from). */
+{const TX={ja:{m:'いまの たんけんスーツだよ。たんけんを つづける？',b:'つづける'},zh:{m:'这是现在的探险服。还要继续探险吗？',b:'继续探险'}};
+ const tx=()=>TX[S.lang]||TX.ja;
+ window.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#scr [data-action="end-early"],#scr [data-action="peek-back"],#scr [data-action="peek-end"]');if(!b)return;
+   const a=b.dataset.action;e.stopImmediatePropagation();e.preventDefault();sfx('tap');
+   if(a==='end-early'){if(!V.sess)return;V.peek13={scr:V.screen};V.justReveal=null;go('end');return}
+   const p=V.peek13;V.peek13=null;
+   if(a==='peek-back'&&p&&V.sess&&!V.saved){go(p.scr);return}
+   if(V.sess&&!V.saved)saveSession(false);go('title')},true);
+ const eb=SCR.end;SCR.end=function(){if(!V.peek13)return eb();let h=eb();const p0=t('end_partial');if(talkNow===p0)talkNow=tx().m;
+   return h.replace(esc(p0),esc(tx().m)).replace(/<div class="br">[\s\S]*?<\/div>/,`<div class="br"><button type="button" class="bigbtn alt13" data-action="peek-end"><span>${esc(t('toTitle'))}</span></button><button type="button" class="bigbtn" data-action="peek-back">${IC.go}<span>${esc(tx().b)}</span></button></div>`)};
+ const r0=render;render=function(x){if(V.screen!=='end')V.peek13=null;r0(x);if(V.screen==='title')fogCover()};
+ /* fogged chart for the book pages */
+ let KEY='',BU='',tries=0;const css=document.createElement('style');document.head.appendChild(css);
+ function fogCover(){if(!ARCH.ready){if(tries++<40)setTimeout(()=>V.screen==='title'&&fogCover(),250);return}
+   if(ARCH.page!==1){const P=ARCH.pg11;if(P&&P.PG[1])P.setPage(1);else return}
+   const st=archStages(true),key=st.join('')+'|'+S.foods.map(f=>f.id).join(',');if(key===KEY)return;KEY=key;
+   archCompose(st).toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b);css.textContent=`.gpages .mp,.gcb .mp,.mapscr,.emap,.gfade{background-image:url(${u})!important}`;if(BU)setTimeout(((o)=>()=>URL.revokeObjectURL(o))(BU),3000);BU=u},'image/jpeg',.9)}
+ document.head.insertAdjacentHTML('beforeend',`<style>
+ #scr .br .bigbtn.alt13{background:#fffaf0;color:#7a6346;box-shadow:0 0 0 2px rgba(150,115,70,.3),0 4px 0 rgba(150,115,70,.25);margin-right:14px}
  </style>`)}
 
 Object.assign(L.ja,{lab_tag:'',appTitle:'食卓の小島 たんけんたい'});Object.assign(L.zh,{lab_tag:'',appTitle:'餐桌小岛 探险队'});['ja','zh'].forEach(l=>{if(typeof L[l].appSub==='string')L[l].appSub=L[l].appSub.replace(/v2\.[0-9]/,'v3.0')});
