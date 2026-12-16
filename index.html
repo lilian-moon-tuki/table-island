@@ -4689,31 +4689,88 @@ ${ADM9} .mascot{transform:none}
    if(n===1){HARB[0]=237;HARB[1]=949}else{HARB[0]=40;HARB[1]=560}if(!kz)V.zoom3=null;keep(n);return true}
  ARCH.pg11={setPage,PG};
  archSlot=function(id){if(!ARCH.ready)return -1;const w=where(id);if(!w||w[0]!==ARCH.page)return -1;const a=ANC[w[0]+'-'+w[1]];const k=ARCH.lab[a[1]*ARCH.W+a[0]];return k>=0?k:-1};
- /* a picture of the chart exactly as it is on screen now (canvas, no encoding → no hitch) */
+ /* the chart page as it is in the book (map space, no zoom), at resolution k */
  const DPR=Math.min(2,window.devicePixelRatio||1),CRSI=new Image();CRSI.src=CRS3;
- const snapCv=w=>{const z=w&&w.querySelector('.azoom'),cvs=z?[...z.querySelectorAll('canvas.archcv')]:[];if(!cvs.length)return null;
-   const c=document.createElement('canvas');c.width=1024*DPR;c.height=768*DPR;const g=c.getContext('2d');g.fillStyle='#cfe6e2';g.fillRect(0,0,c.width,c.height);
-   const t=getComputedStyle(z).transform,M=t&&t!=='none'?new DOMMatrix(t):new DOMMatrix();g.setTransform(M.a*DPR,M.b*DPR,M.c*DPR,M.d*DPR,M.e*DPR,M.f*DPR);
-   cvs.forEach(cv=>g.drawImage(cv,0,0,1024,768));if(CRSI.naturalWidth&&w.querySelector('.crs3'))g.drawImage(CRSI,0,0,1024,768);return c};
- const sl=(src,x,wd)=>{const c=document.createElement('canvas');c.width=wd*DPR;c.height=768*DPR;if(src)c.getContext('2d').drawImage(src,x*DPR,0,wd*DPR,768*DPR,0,0,wd*DPR,768*DPR);return c};
- /* the turning leaf = 8 strips hinged one inside the other, so the paper can bend while it turns */
- const NS=8,SW=64;
+ const snapMap=(w,k)=>{const z=w&&w.querySelector('.azoom'),cvs=z?[...z.querySelectorAll(':scope>canvas.archcv')]:[];if(!cvs.length)return null;
+   const c=document.createElement('canvas');c.width=Math.round(1024*k);c.height=Math.round(768*k);const g=c.getContext('2d');g.fillStyle='#cfe6e2';g.fillRect(0,0,c.width,c.height);
+   cvs.forEach(cv=>g.drawImage(cv,0,0,c.width,c.height));if(CRSI.naturalWidth&&z.querySelector('.crs3'))g.drawImage(CRSI,0,0,c.width,c.height);return c};
+ const half=(src,right)=>{const c=document.createElement('canvas');c.width=src.width/2;c.height=src.height;c.getContext('2d').drawImage(src,right?src.width/2:0,0,src.width/2,src.height,0,0,src.width/2,src.height);return c};
+ /* the page turns on the book's own crease (inside the zoomed layer, so the hinge follows zoom and pan).
+    Same paper as the old newspaper turn: the middle of the free edge leads, the corners trail and droop,
+    the lifted part bends, it floats on a little air and the last edge settles last. */
+ const PT=1150;
+ function pageTurn(z,front,back,dir,k,done){
+   const W=1024,H=768,cv=document.createElement('canvas');cv.width=Math.round(W*k);cv.height=Math.round(H*k);cv.className='pt13';
+   let gl=null;try{gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:true,depth:true})}catch(e){}
+   if(!gl){done(false);return}
+   const sh=(t,c)=>{const o=gl.createShader(t);gl.shaderSource(o,c);gl.compileShader(o);return o},prog=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);return gl.getProgramParameter(p,gl.LINK_STATUS)?p:null};
+   const PM=prog(`attribute vec4 aP;attribute vec2 aT;attribute vec3 aN;varying vec2 vT;varying vec3 vN;void main(){gl_Position=aP;vT=aT;vN=aN;}`,
+     `precision mediump float;uniform sampler2D tF,tB;uniform float uM;varying vec2 vT;varying vec3 vN;
+      void main(){vec3 n=normalize(vN);bool ff=gl_FrontFacing;if(uM>0.5)ff=!ff;vec4 c;if(ff){c=texture2D(tF,vT);}else{c=texture2D(tB,vec2(1.0-vT.x,vT.y));n=-n;}
+        vec3 L=normalize(vec3(-0.35,-0.45,1.0));float d=max(dot(n,L),0.0),s=0.55+0.45*d/L.z;
+        float sp=pow(max(dot(n,normalize(L+vec3(0.0,0.0,1.0))),0.0),30.0)*0.06*(1.0-n.z*n.z*0.6);
+        gl_FragColor=vec4(c.rgb*min(s,1.05)+sp,1.0);}`),
+     PS=prog(`attribute vec4 aP;attribute float aA;varying float vA;void main(){gl_Position=aP;vA=aA;}`,`precision mediump float;varying float vA;void main(){gl_FragColor=vec4(0.0,0.0,0.0,vA);}`),
+     PQ=prog(`attribute vec2 aQ;varying vec2 vQ;void main(){gl_Position=vec4(aQ,0.4998,1.0);vQ=aQ*0.5+0.5;}`,
+     `precision mediump float;uniform sampler2D tS;uniform vec2 px;varying vec2 vQ;void main(){float a=(texture2D(tS,vQ+vec2(px.x,px.y)).a+texture2D(tS,vQ+vec2(-px.x,px.y)).a+texture2D(tS,vQ+vec2(px.x,-px.y)).a+texture2D(tS,vQ-px).a)*0.25;gl_FragColor=vec4(0.24,0.16,0.08,1.0)*a*0.5;}`);
+   if(!PM||!PS||!PQ){done(false);return}
+   const tex=(img,u)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t};
+   tex(front,0);tex(back,1);
+   const SW=128,SH=96,stx=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,stx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SW,SH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
+   const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,stx,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+   const NU=70,NV=60,NX=NU+1,NY=NV+1,NVt=NX*NY,pos=new Float32Array(NVt*4),nrm=new Float32Array(NVt*3),shp=new Float32Array(NVt*4),sha=new Float32Array(NVt),uv=new Float32Array(NVt*2),idx=new Uint16Array(NU*NV*6);
+   const M=dir==='p'?1:0;
+   for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const q=j*NX+i;uv[q*2]=M?1-i/NU:i/NU;uv[q*2+1]=j/NV}
+   {let n=0;for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*NX+i;idx.set([a,a+1,a+NX,a+1,a+NX+1,a+NX],n);n+=6}}
+   const buf=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.DYNAMIC_DRAW);return b};
+   const bP=buf(pos),bN=buf(nrm),bT=buf(uv),bS=buf(shp),bA=buf(sha),bQ=buf(new Float32Array([-1,-1,1,-1,-1,1,1,1])),bI=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bI);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
+   const att=(p,name,b,n)=>{const l=gl.getAttribLocation(p,name);if(l<0)return;gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,0,0)},off=()=>{for(let l=0;l<4;l++)gl.disableVertexAttribArray(l)};
+   const ez=x=>x<=0?0:x>=1?1:x*x*(3-2*x),VH=.44,sag=v=>Math.pow((v-VH)/(v<VH?VH:1-VH),2),LAG=.5,LV=.06,SK=.04,den=1-LAG-LV-SK,F=2200,YU=.12,PW=512,du=PW/NU,sg0=M?-1:1;
+   const X=new Float32Array(NVt),Y=new Float32Array(NVt),Z=new Float32Array(NVt),phi=new Float32Array(NU);
+   z.appendChild(cv);let t0=0,first=true;
+   const frame=now=>{if(!cv.isConnected){done(true);return}if(!t0)t0=now;const fz=typeof window.__pt13==='number',t=fz?window.__pt13:Math.min(1,(now-t0)/PT),p=.03+.97*(.5*t+.5*ez(t)),lift=60*(t<.3?ez(t/.3):1-ez((t-.3)/.7)),flut=Math.sin(Math.PI*t);
+     for(let j=0;j<NY;j++){const v=j/NV,sg=sag(v),lag=LV*sg+SK*((v-.5)*Math.cos(Math.PI*p)+.5);
+       for(let i=0;i<NU;i++)phi[i]=Math.PI*ez((p-LAG*(1-(i+.5)/NU)-lag)/den);
+       let x=0,h=0;for(let i=0;i<NX;i++){const q=j*NX+i;if(i>0){x+=Math.cos(phi[i-1])*du;h+=Math.sin(phi[i-1])*du}
+         const ph=i===0?phi[0]:i===NU?phi[NU-1]:(phi[i-1]+phi[i])/2,m=(1-Math.cos(ph))/2,sig=i/NU;
+         X[q]=x;Y[q]=v*H;Z[q]=h+lift*m*(1-.45*sg)*sig+4*flut*m*sg*sig*sig*Math.sin(2*Math.PI*(2.3*t+.9*v))}}
+     for(let q=0;q<NVt;q++){const h=Z[q],P=F/(F-h),mx=512+sg0*X[q],x0=(mx-W/2)*P,y0=(Y[q]-H/2)*P-h*YU,sx=W/2+x0,sy=H/2+y0,w=1/P;
+       pos[q*4]=(sx/W*2-1)*w;pos[q*4+1]=(1-sy/H*2)*w;pos[q*4+2]=(.5-h/2000)*w;pos[q*4+3]=w;
+       const hx=mx-W/2+sg0*h*.3,hy=Y[q]-H/2+h*.18;shp[q*4]=(W/2+hx)/W*2-1;shp[q*4+1]=1-(H/2+hy)/H*2;shp[q*4+2]=0;shp[q*4+3]=1;sha[q]=Math.min(1,h/160)}
+     for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const q=j*NX+i,a=i<NU?q+1:q,b=i>0?q-1:q,c=j<NV?q+NX:q,d=j>0?q-NX:q;
+       const ux=X[a]-X[b],uy=Y[a]-Y[b],uz=Z[a]-Z[b],vx=X[c]-X[d],vy=Y[c]-Y[d],vz=Z[c]-Z[d];
+       nrm[q*3]=sg0*(uy*vz-uz*vy);nrm[q*3+1]=uz*vx-ux*vz;nrm[q*3+2]=-(ux*vy-uy*vx)}
+     gl.bindBuffer(gl.ARRAY_BUFFER,bP);gl.bufferSubData(gl.ARRAY_BUFFER,0,pos);gl.bindBuffer(gl.ARRAY_BUFFER,bN);gl.bufferSubData(gl.ARRAY_BUFFER,0,nrm);
+     gl.bindBuffer(gl.ARRAY_BUFFER,bS);gl.bufferSubData(gl.ARRAY_BUFFER,0,shp);gl.bindBuffer(gl.ARRAY_BUFFER,bA);gl.bufferSubData(gl.ARRAY_BUFFER,0,sha);
+     gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,SW,SH);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+     gl.useProgram(PS);off();att(PS,'aP',bS,4);att(PS,'aA',bA,1);gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_SHORT,0);
+     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+     gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
+     gl.useProgram(PM);off();att(PM,'aP',bP,4);att(PM,'aT',bT,2);att(PM,'aN',bN,3);gl.uniform1i(gl.getUniformLocation(PM,'tF'),0);gl.uniform1i(gl.getUniformLocation(PM,'tB'),1);gl.uniform1f(gl.getUniformLocation(PM,'uM'),M);
+     gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_SHORT,0);
+     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.useProgram(PQ);off();att(PQ,'aQ',bQ,2);
+     gl.uniform1i(gl.getUniformLocation(PQ,'tS'),2);gl.uniform2f(gl.getUniformLocation(PQ,'px'),1.3/SW,1.3/SH);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.depthMask(true);
+     if(first){first=false;done('first')}
+     if(t<1||fz)requestAnimationFrame(frame);else{done(true);setTimeout(()=>{cv.remove();const lo=gl.getExtension('WEBGL_lose_context');lo&&lo.loseContext()},60)}};
+   requestAnimationFrame(frame)}
  let BUSY=false;
  async function flipTo(n,kz=true){if(BUSY||!ARCH.ready||n===ARCH.page||n<1||n>NP)return;BUSY=true;const dir=n>ARCH.page?'n':'p';
-   try{const old=snapCv(document.querySelector('#scr .archwrap'));if(!(await loadPage(n))){BUSY=false;return}
+   const zs=(V.zoom3&&V.zoom3.s)||1,k=Math.min(DPR*Math.max(1,Math.min(zs,2.5)),3.2);
+   try{const old=snapMap(document.querySelector('#scr .archwrap'),k);if(!(await loadPage(n))){BUSY=false;return}
      if(!document.querySelector('#scr .archwrap')){setPage(n,kz);BUSY=false;return}
      setPage(n,kz);if(S.sound)sfx('tap');render(false);
-     const st=document.querySelector('#scr .wstage.arch');
-     if(old&&st){const o=document.createElement('div');o.className='flp13 '+dir;const hf=sl(old,dir==='n'?0:512,512);hf.className='st13';o.appendChild(hf);
-       o.insertAdjacentHTML('beforeend','<i class="shd13"></i><i class="shl13"></i><div class="lf13"></div>');
-       let par=o.querySelector('.lf13');const sps=[];for(let i=0;i<NS;i++){const d=document.createElement('div');d.className='sp13';d.innerHTML='<b class="fa13"></b><b class="fb13"></b>';par.appendChild(d);sps.push(d);par=d}
-       sps.forEach((d,i)=>d.firstChild.appendChild(sl(old,dir==='n'?512+i*SW:512-(i+1)*SW,SW)));
-       st.appendChild(o);
-       requestAnimationFrame(()=>{const nw=snapCv(document.querySelector('#scr .archwrap'));
-         sps.forEach((d,i)=>d.children[1].appendChild(sl(nw,dir==='n'?512-(i+1)*SW:512+i*SW,SW)));
-         requestAnimationFrame(()=>o.classList.add('go'))});
-       setTimeout(()=>o.remove(),1250)}}catch(e){console.error(e)}
-   setTimeout(()=>BUSY=false,1050)}
+     const w=document.querySelector('#scr .archwrap'),z=w&&w.querySelector('.azoom');
+     if(old&&z){/* the old page stays in place on top until the new one is ready underneath */
+       const st=document.createElement('canvas');st.width=old.width;st.height=old.height;st.className='pt13 st13';st.getContext('2d').drawImage(old,0,0);z.appendChild(st);
+       const hits=w.querySelector('.archhits');if(hits){hits.style.transition='none';hits.style.opacity='0'}
+       const fin=()=>{st.remove();if(hits){hits.style.transition='opacity .35s ease';hits.style.opacity=''}};
+       requestAnimationFrame(()=>{const nw=snapMap(w,k);if(!nw){fin();return}
+         pageTurn(z,half(old,dir==='n'),half(nw,dir!=='n'),dir,k,r=>{
+           if(r==='first'){const g=st.getContext('2d');g.clearRect(dir==='n'?st.width/2:0,0,st.width/2,st.height);return}
+           fin()})})}}catch(e){console.error(e)}
+   setTimeout(()=>BUSY=false,PT+100)}
  const LBL={ja:['まえの ページ','つぎの ページ'],zh:['上一页','下一页']};
  const pager=()=>{const n=ARCH.page,l=LBL[S.lang]||LBL.ja;let d='';for(let i=1;i<=NP;i++)d+=`<button type="button" class="pd11${i===n?' on':''}" data-pg11="${i}" aria-label="${i}"></button>`;
    return `<div class="pg11"><button type="button" class="pa11" data-pg11="${n-1}" aria-label="${l[0]}"${n<=1?' disabled':''}><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="dots11">${d}</span><button type="button" class="pa11" data-pg11="${n+1}" aria-label="${l[1]}"${n>=NP?' disabled':''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`};
@@ -4734,29 +4791,7 @@ ${ADM9} .mascot{transform:none}
  .pg11 .pa11 svg{width:26px;height:26px}.pg11 .pa11:active{transform:translateY(2px);box-shadow:none}.pg11 .pa11[disabled]{opacity:.3}
  .dots11{display:flex;gap:8px;padding:0 4px}.pd11{width:14px;height:14px;border-radius:50%;border:0;padding:0;background:rgba(140,105,70,.25)}.pd11.on{background:#e0a24a;transform:scale(1.25)}
  .sc.pushing3 .pg11{opacity:0!important;transition:opacity .3s}
- .flp13{position:absolute;inset:0;z-index:20;pointer-events:none;perspective:2400px;perspective-origin:50% 45%}
- .flp13>canvas.st13{position:absolute;top:0;width:512px!important;height:768px!important;max-width:none!important;transform:none!important;margin:0!important}.flp13.n>canvas.st13{left:0}.flp13.p>canvas.st13{left:512px}
- .flp13>i{position:absolute;top:0;width:512px;height:768px;opacity:0}
- .flp13.n .shd13{left:512px;background:linear-gradient(90deg,rgba(60,45,25,.42),rgba(60,45,25,.12) 35%,rgba(60,45,25,0) 75%)}
- .flp13.p .shd13{left:0;background:linear-gradient(270deg,rgba(60,45,25,.42),rgba(60,45,25,.12) 35%,rgba(60,45,25,0) 75%)}
- .flp13.n .shl13{left:0;background:linear-gradient(270deg,rgba(60,45,25,.38),rgba(60,45,25,.1) 40%,rgba(60,45,25,0) 85%)}
- .flp13.p .shl13{left:512px;background:linear-gradient(90deg,rgba(60,45,25,.38),rgba(60,45,25,.1) 40%,rgba(60,45,25,0) 85%)}
- .flp13.go .shd13{animation:sd13 .95s ease-out both}@keyframes sd13{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
- .flp13.go .shl13{animation:sl13 .95s ease-in both}@keyframes sl13{0%,45%{opacity:0}88%{opacity:1}100%{opacity:0}}
- .flp13 .lf13{position:absolute;top:0;left:512px;width:0;height:768px;transform-style:preserve-3d}
- .sp13{position:absolute;top:0;width:64px;height:768px;transform-style:preserve-3d;will-change:transform}
- .flp13.n .lf13>.sp13{left:0}.flp13.n .sp13 .sp13{left:100%}.flp13.n .sp13{transform-origin:0 50%}
- .flp13.p .lf13>.sp13{left:-64px}.flp13.p .sp13 .sp13{left:-100%}.flp13.p .sp13{transform-origin:100% 50%}
- .sp13>b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
- .sp13>b>canvas{position:absolute!important;left:0!important;top:0!important;width:64px!important;height:768px!important;max-width:none!important;transform:none!important;margin:0!important;display:block}
- .sp13>.fb13{transform:rotateY(180deg)}
- .sp13>b::after{content:"";position:absolute;inset:0;background:#3c2d19;opacity:0}
- .flp13.go.n .lf13>.sp13{animation:tn13 .95s cubic-bezier(.42,.08,.3,1) both}@keyframes tn13{to{transform:rotateY(-180deg)}}
- .flp13.go.p .lf13>.sp13{animation:tp13 .95s cubic-bezier(.42,.08,.3,1) both}@keyframes tp13{to{transform:rotateY(180deg)}}
- .flp13.go.n .sp13 .sp13{animation:cn13 .95s ease-in-out both}@keyframes cn13{0%{transform:rotateY(0)}30%{transform:rotateY(-6deg)}62%{transform:rotateY(-3deg)}100%{transform:rotateY(0)}}
- .flp13.go.p .sp13 .sp13{animation:cp13 .95s ease-in-out both}@keyframes cp13{0%{transform:rotateY(0)}30%{transform:rotateY(6deg)}62%{transform:rotateY(3deg)}100%{transform:rotateY(0)}}
- .flp13.go .sp13>.fa13::after{animation:fa13 .95s ease-in both}@keyframes fa13{0%{opacity:0}48%{opacity:.22}100%{opacity:.3}}
- .flp13.go .sp13>.fb13::after{animation:fb13 .95s ease-out both}@keyframes fb13{0%{opacity:.3}52%{opacity:.18}100%{opacity:0}}
+ .azoom>canvas.pt13{position:absolute!important;left:0!important;top:0!important;width:1024px!important;height:768px!important;max-width:none!important;margin:0!important;transform:none!important;z-index:30;pointer-events:none}
  </style>`)}
 
 /* ================= r13 =================
